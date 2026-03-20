@@ -1,0 +1,83 @@
+var CamBugs = CamBugs || {};
+
+CamBugs.Form = (function () {
+
+    function onLoad(executionContext) {
+        var formContext = executionContext.getFormContext();
+
+        handleStatusLogic(formContext);
+        setDefaultPriority(formContext);
+        lockApprovedField(formContext);
+    }
+
+    function onStatusChange(executionContext) {
+        var formContext = executionContext.getFormContext();
+        handleStatusLogic(formContext);
+    }
+
+    function handleStatusLogic(formContext) {
+
+        var status = formContext.getAttribute("cam_statusreason").getValue();
+        console.log("Status value:", status);
+
+        var dept = formContext.getControl("cam_bugid");
+        if (!dept) {
+            console.log("Department control not found");
+            return;
+        }
+
+        if (Number(status) === 764790004) {
+            console.log("Rejected selected");
+            dept.setVisible(true);
+        } else {
+            console.log("Not Rejected");
+            dept.setVisible(false);
+        }
+    };
+    function setDefaultPriority(formContext) {
+
+        var priority = formContext.getAttribute("cam_priority");
+
+        if (priority && !priority.getValue()) {
+            priority.setValue(764790002);
+        }
+    }
+
+    function onSave(executionContext) {
+
+        var formContext = executionContext.getFormContext();
+        var eventArgs = executionContext.getEventArgs();
+
+        var status = formContext.getAttribute("cam_statusreason").getValue();
+        var reason = formContext.getAttribute("cam_department").getValue();
+
+        if (status === 764790004) {
+            eventArgs.preventDefault();
+            Xrm.Navigation.openAlertDialog({ text: "Department is required when Status is Rejected." });
+        }
+    }
+
+    function lockApprovedField(formContext) {
+
+        var roles = Xrm.Utility.getGlobalContext().userSettings.roles.getAll();
+        var isAdmin = false;
+
+        roles.forEach(function (role) {
+            if (role.name && role.name.toLowerCase().includes("system administrator")) {
+                isAdmin = true;
+            }
+        });
+
+        var control = formContext.getControl("cam_bugid");
+
+        if (control) {
+            control.setDisabled(!isAdmin);
+        }
+    }
+    return {
+        OnLoad: onLoad,
+        OnStatusChange: onStatusChange,
+        OnSave: onSave,
+    };
+
+})();

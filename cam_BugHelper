@@ -1,0 +1,92 @@
+var CR638 = CR638 || {};
+
+CR638.BugHelper = (function () {
+
+    var BUG_ENTITY = "cam_bugs";
+
+    async function duplicateBug(primaryControl, selectedControl) {
+        try {
+            var grid = selectedControl.getGrid();
+            var selectedRows = grid.getSelectedRows();
+
+            if (selectedRows.getLength() !== 1) {
+                await Xrm.Navigation.openAlertDialog({
+                    text: "Please select exactly one Bug record."
+                });
+                return;
+            }
+
+            var bugId = selectedRows.get(0)
+                .getData()
+                .getEntity()
+                .getId()
+                .replace(/[{}]/g, "");
+
+            var bug = await Xrm.WebApi.retrieveRecord(
+                BUG_ENTITY,
+                bugId,
+                "?$select=cam_bugtitle,cam_priority,cam_approved,cam_purchaserequired,cam_accountsbugcreated,cam_statusreason,_cam_department_value,_cam_asset_value"
+            );
+            console.log("Original Bug:", bug);
+
+            var newBug = {
+                cam_bugtitle: (bug.cam_bugtitle || "") + " - Copy",
+                cam_priority: bug.cam_priority,
+                cam_approved: bug.cam_approved,
+                cam_purchaserequired: bug.cam_purchaserequired,
+                cam_accountsbugcreated: bug.cam_accountsbugcreated,
+                cam_statusreason: bug.cam_statusreason
+            };
+
+            if (bug._cam_department_value) {
+                newBug["cam_Department@odata.bind"] =
+                    "/cam_departments(" + bug._cam_department_value + ")";
+            }
+
+            if (bug._cam_asset_value) {
+                newBug["cam_Asset@odata.bind"] =
+                    "/cr638_assetses(" + bug._cam_asset_value + ")";
+            }
+
+            var createdBug = await Xrm.WebApi.createRecord(BUG_ENTITY, newBug);
+            console.log("Created Bug:", createdBug);
+
+            selectedControl.refresh();
+
+            await Xrm.Navigation.openAlertDialog({
+                text: "Bug duplicated successfully."
+            });
+
+        } catch (error) {
+            console.error("Duplicate Error:", error);
+            await Xrm.Navigation.openAlertDialog({
+                text: error.message
+            });
+        }
+    }
+
+    function showOnlyOnAssetForm(primaryControl) {
+
+        var formContext = primaryControl;
+
+        if (!formContext || !formContext.ui || !formContext.ui.formSelector) {
+            return false;
+        }
+
+        var currentFormId = formContext.ui.formSelector
+            .getCurrentItem()
+            .getId()
+            .replace(/[{}]/g, "")
+            .toLowerCase();
+
+        var assetFormId = "51fa3d95-4c00-4a84-a112-6c99824983c1".toLowerCase();
+
+        return currentFormId === assetFormId;
+    }
+    return {
+        duplicateBug: duplicateBug,
+        showOnlyOnAssetForm: showOnlyOnAssetForm
+
+    };
+
+})();

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>IT Asset Management</title>
+
+<style>
+    body {
+        margin: 0;
+        font-family: "Segoe UI", sans-serif;
+        background-color: #ffffff;
+        color: #E5E7EB;
+    }
+
+    .header {
+        text-align: center;
+        padding: 40px 20px;
+    }
+
+    .logo {
+        width: 90px;
+        margin-bottom: 15px;
+    }
+
+    h1 {
+        font-size: 28px;
+        margin: 10px 0;
+        color: #742774;
+    }
+
+    p {
+       color:#9CA3AF;
+       font-size: 15px;
+    }
+
+    .card-container {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 20px;
+        padding: 30px;
+    }
+
+    .card {
+        background: #742774;
+        border-radius: 12px;
+        padding: 25px;
+        width: 220px;
+        text-align: center;
+        transition: 0.3s;
+        cursor: pointer;
+        border: 1px solid #1F2937;
+    }
+
+    .card:hover {
+        transform: translateY(-5px);
+        border-color: #22C55E;
+        box-shadow: 0 0 15px rgba(34,197,94,0.4);
+    }
+
+    .card h3 {
+        color: #ffffff;
+        margin-bottom: 10px;
+    }
+
+    .footer {
+        text-align: center;
+        padding: 20px;
+        font-size: 13px;
+        color: #6B7280;
+    }
+
+    a {
+        text-decoration: none;
+        color: inherit;
+    }
+
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    <!-- Replace with your uploaded icon URL -->
+    <img src="/WebResources/new_New?preview=1" class="logo" />
+    <h1>IT Asset Management</h1>
+    <p>Manage assets, allocations, and support requests efficiently.</p>
+</div>
+
+<div class="card-container">
+
+    <a href="#">
+        <div class="card">
+            <h3>Asset Requests</h3>
+            <p>Create and track asset requests.</p>
+        </div>
+    </a>
+
+    <a href="#">
+        <div class="card">
+            <h3>Allocations</h3>
+            <p>Assign assets to employees.</p>
+        </div>
+    </a>
+
+    <a href="#">
+        <div class="card">
+            <h3>Assets</h3>
+            <p>View and manage inventory.</p>
+        </div>
+    </a>
+
+    <a href="#">
+        <div class="card">
+            <h3>Support</h3>
+            <p>Report and track issues.</p>
+        </div>
+    </a>
+
+</div>
+
+<div class="footer">
+    © 2026 IT Asset Management System
+</div>
+
+</body>
+</html>

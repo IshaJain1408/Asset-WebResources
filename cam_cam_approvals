@@ -1,0 +1,101 @@
+var Approvals = (function () {
+
+    function getFormContext(executionContext) {
+        if (!executionContext) return null;
+        return executionContext.getFormContext
+            ? executionContext.getFormContext()
+            : executionContext;
+    }
+
+    function userHasRole(roleNames) {
+        var roles = Xrm.Utility.getGlobalContext()
+            .userSettings.roles.getAll()
+            .map(r => (r.name || "").toLowerCase());
+        return roleNames.some(role => roles.includes(role.toLowerCase()));
+    }
+
+    function isAdmin() {
+    console.clear();
+        var ADMIN_ROLE_NAMES = ["Asset Manager Role", "System Administrator"];
+        return userHasRole(ADMIN_ROLE_NAMES);
+    }
+
+  
+    async function approveRecord(executionContext) {
+
+    var formContext = getFormContext(executionContext);
+    if (!formContext) return;
+
+    const TABLE_NAME = "cr638_assetrequests";
+    const APPROVED_VALUE = 488030001;
+
+    if (!formContext.data.entity.getId()) {
+        await formContext.data.save();
+    }
+
+    const recordId = formContext.data.entity.getId().replace(/[{}]/g, "");
+
+    const pageInput = {
+        pageType: "webresource",
+        webresourceName: "cam_ManagerApproval",
+        data: JSON.stringify({ recordId: recordId })
+    };
+
+    const navigationOptions = {
+        target: 2,
+        width: { value: 500, unit: "px" },
+        height: { value: 350, unit: "px" },
+        position: 1
+    };
+
+    try {
+
+        const result = await Xrm.Navigation.navigateTo(pageInput, navigationOptions);
+
+        if (!result || !result.comment) return;
+
+        Xrm.Utility.showProgressIndicator("Approving...");
+
+        await Xrm.WebApi.updateRecord(TABLE_NAME, recordId, {
+            cr638_status: APPROVED_VALUE,
+            cr638_managercomments: result.comment
+        });
+
+        await formContext.data.refresh(true);
+        Xrm.Utility.closeProgressIndicator();
+
+        Xrm.Navigation.openAlertDialog({
+            text: "Request approved successfully."
+        });
+
+    } catch (error) {
+
+        Xrm.Utility.closeProgressIndicator();
+
+        Xrm.Navigation.openErrorDialog({
+            message: error.message
+        });
+    }
+} 
+
+function areAllVisibleRowsSelected(selectedControl) {
+    try {
+        if (!selectedControl || !selectedControl.getGrid) return false;
+        var grid = selectedControl.getGrid();
+        if (!grid) return false;
+
+        var totalVisibleRows = grid.getRows().getLength();
+        var selectedRows = grid.getSelectedRows().getLength();
+
+        return totalVisibleRows > 0 && selectedRows === totalVisibleRows;
+    } catch (e) {
+        return false;
+    }
+}
+   return {
+        approveRecord: approveRecord,
+        isAdmin: isAdmin,
+        areAllVisibleRowsSelected:areAllVisibleRowsSelected
+    };
+
+})();

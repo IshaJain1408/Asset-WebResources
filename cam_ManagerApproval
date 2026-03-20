@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Manager Approval</title>
+      
+    <style>
+        body {
+            font-family: Segoe UI;
+            padding: 24px;
+            background: #ffffff;
+        }
+
+        h2 {
+            margin-bottom: 16px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            resize: none;
+        }
+
+        .error {
+            color: red;
+            display: none;
+            margin-top: 6px;
+        }
+
+        .buttons {
+            margin-top: 20px;
+            text-align: right;
+        }
+
+        button {
+            padding: 8px 18px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .primary {
+            background-color: #742774;
+            color: white;
+        }
+
+        .secondary {
+            background-color: #e1dfdd;
+        }
+    </style>
+</head>
+<body style="font-family:Segoe UI; padding:20px;">
+      <h2>Manager Approval</h2>
+
+    <label><b>Manager Comment</b></label><br /><br />
+
+    <textarea id="comment" rows="5"></textarea>
+    <div id="errorMsg" class="error">Comment is required</div>
+
+    <div class="buttons">
+        <button class="secondary" onclick="closeDialog()">Cancel</button>
+        <button class="primary" onclick="submitApproval()">Submit</button>
+    </div>
+
+<script>
+
+let recordId = null;
+const TABLE_NAME = "cr638_assetrequests";
+const APPROVED_VALUE = 488030001;
+
+window.addEventListener("load", function () {
+
+    if (window.location.search) {
+
+        const params = new URLSearchParams(window.location.search);
+        const data = params.get("data");
+
+        if (data) {
+            const parsed = JSON.parse(data);
+            recordId = parsed.recordId;
+        }
+    }
+
+    console.log("Record ID:", recordId);
+});
+
+
+async function submitApproval() {
+
+    const commentBox = document.getElementById("comment");
+    const errorMsg = document.getElementById("errorMsg");
+    const comment = commentBox.value.trim();
+
+    if (!comment) {
+        errorMsg.style.display = "block";
+        return;
+    }
+
+    if (!recordId) {
+        alert("Record ID not found.");
+        return;
+    }
+
+    try {
+
+        await parent.Xrm.WebApi.updateRecord(TABLE_NAME, recordId, {
+            cr638_status: APPROVED_VALUE,
+            cr638_managercomments: comment
+        });
+
+        parent.Xrm.Navigation.openAlertDialog({
+            title: "Success",
+            text: "Comment added successfully and request approved."
+        });
+
+        if (parent.Xrm.Page && parent.Xrm.Page.data) {
+            parent.Xrm.Page.data.refresh();
+        }
+
+        setTimeout(function () {
+            window.close();
+        }, 800);
+
+    } catch (e) {
+        parent.Xrm.Navigation.openAlertDialog({
+            title: "Error",
+            text: e.message
+        });
+    }
+}
+
+function closeDialog() {
+    window.close();   
+}
+
+</script>
+</body>
+</html>

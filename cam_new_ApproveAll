@@ -1,0 +1,128 @@
+var AssetRequestRibbon = AssetRequestRibbon || {};
+
+(function () {
+
+    const ENTITY_NAME = "cr638_assetrequests";
+    const STATUS_FIELD = "cr638_status";
+    const COMMENT_FIELD = "cr638_managercomments";
+    const APPROVED_STATUS = 488030001;
+
+ 
+    AssetRequestRibbon.isAdminUser = function () {
+        try {
+            const roles = Xrm.Utility.getGlobalContext().userSettings.roles.getAll();
+
+            return roles.some(function (role) {
+                const roleName = (role.name || "").toLowerCase();
+                return roleName.includes("system administrator") || roleName.includes("asset manager role");
+            });
+
+            
+        } catch (error) {
+            console.warn("Role validation failed", error);
+            return false;
+        }
+    };
+
+
+    AssetRequestRibbon.showApproveAllButton = function (selectedCount, totalCount) {
+        selectedCount = Number(selectedCount) || 0;
+        totalCount = Number(totalCount) || 0;
+
+        return AssetRequestRibbon.isAdminUser() &&
+            totalCount > 0 &&
+            selectedCount === totalCount;
+    };
+
+   
+    AssetRequestRibbon.showApproveSelectedButton = function (selectedCount, totalCount) {
+        selectedCount = Number(selectedCount) || 0;
+        totalCount = Number(totalCount) || 0;
+
+        return AssetRequestRibbon.isAdminUser() &&
+            selectedCount > 1 &&
+            (totalCount === 0 || selectedCount < totalCount);
+    };
+
+ 
+    AssetRequestRibbon.approveRecords = async function (selectedIds) {
+
+        if (!selectedIds || selectedIds.length === 0) {
+            await Xrm.Navigation.openAlertDialog({
+                text: "Please select at least one record."
+            });
+            return;
+        }
+
+        const ids = Array.isArray(selectedIds) ? selectedIds : [selectedIds];
+
+        const confirmResult = await Xrm.Navigation.openConfirmDialog(
+            {
+                title: "Confirm Approval",
+                text: `Are you sure you want to approve ${ids.length} record(s)?`
+            },
+            { height: 200, width: 450 }
+        );
+
+        if (!confirmResult.confirmed) return;
+
+        const managerComment = prompt("Please enter Manager Comments:");
+
+        if (managerComment === null) return;
+
+        Xrm.Utility.showProgressIndicator("Approving records...");
+
+        try {
+
+            const updateRequests = ids.map(function (id) {
+
+                const recordId = id.replace(/[{}]/g, "");
+
+                const updateData = {};
+                updateData[STATUS_FIELD] = APPROVED_STATUS;
+                updateData[COMMENT_FIELD] = managerComment || "Approved via bulk action";
+
+                return Xrm.WebApi.updateRecord(ENTITY_NAME, recordId, updateData);
+            });
+
+            await Promise.all(updateRequests);
+
+            Xrm.Utility.closeProgressIndicator();
+
+            await Xrm.Navigation.openAlertDialog({
+                text: `${ids.length} record(s) approved successfully.`
+            });
+
+            refreshGrid();
+
+        } catch (error) {
+
+            Xrm.Utility.closeProgressIndicator();
+
+            Xrm.Navigation.openErrorDialog({
+                message: error.message || "Error occurred while updating records."
+            });
+        }
+    };
+
+    function refreshGrid() {
+
+        try {
+            if (Xrm.Utility.refreshParentGrid) {
+                Xrm.Utility.refreshParentGrid();
+                return;
+            }
+        } catch (e) { }
+
+        try {
+            if (Xrm.Page && Xrm.Page.data) {
+                Xrm.Page.data.refresh(false);
+            }
+        } catch (e) { }
+
+        try {
+            window.location.reload();
+        } catch (e) { }
+    }
+
+})();

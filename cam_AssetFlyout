@@ -1,0 +1,95 @@
+var CR638 = CR638 || {};
+
+CR638.AssetFlyout = (function () {
+    var ASSET_TABLE = "cr638_assets";
+    var ASSET_NAME_COL = "cr638_name";
+    var ASSET_ID_COL = "cr638_assetsid";
+
+    var _assetsData = null;
+    var _isFetching = false;
+
+    function _xmlEncode(s) {
+        if (!s) return "";
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+    }
+
+    function _fetchData(primaryControl) {
+        if (_isFetching || _assetsData !== null) return;
+
+        _isFetching = true;
+        console.log("[CR638.AssetFlyout] Data fetch started...");
+
+        var query = "?$select=" + ASSET_NAME_COL + "," + ASSET_ID_COL + "&$top=50";
+
+        Xrm.WebApi.retrieveMultipleRecords(ASSET_TABLE, query).then(
+            function success(result) {
+                _assetsData = (result.entities || []).filter(function (e) { return e[ASSET_NAME_COL]; });
+                _isFetching = false;
+                console.log("[CR638.AssetFlyout] Data loaded. Refreshing Ribbon...");
+
+                if (primaryControl && primaryControl.ui && primaryControl.ui.refreshRibbon) {
+                    primaryControl.ui.refreshRibbon();
+                } else {
+                    Xrm.Page.ui.refreshRibbon();
+                }
+            },
+            function error(err) {
+                console.error("[CR638.AssetFlyout] Error", err);
+                _isFetching = false;
+                _assetsData = []; 
+                Xrm.Page.ui.refreshRibbon();
+            }
+        );
+    }
+
+    function _generateMenuXml(entities) {
+        var clickCmd = "cr638.AssetFlyout.Click";
+        var xml = "<Menu Id='cr638.AssetFlyout.Menu'><MenuSection Id='cr638.AssetFlyout.Section' Sequence='10'><Controls Id='cr638.AssetFlyout.Controls'>";
+        console.log(entities, "_assetsData");
+
+        if (entities && entities.length > 0) {
+            for (var i = 0; i < entities.length; i++) {
+                var name = _xmlEncode(entities[i][ASSET_NAME_COL]);
+                var assetId = entities[i][ASSET_ID_COL];
+                xml += "<Button Id='btnasset_" + i + "' Command='" + clickCmd + "' Sequence='" + (100 + i) + "' LabelText='" + name + "' Alt='" + name + "' CommandValueId='" + assetId + "' />";
+            }
+        }
+        else if (_isFetching) {
+            xml += "<Button Id='btnloading' LabelText='Loading...' Enabled='false' />";
+        }
+        else {
+            xml += "<Button Id='btnnoassets' LabelText='No Assets Found' Enabled='false' />";
+        }
+
+        xml += "</Controls></MenuSection></Menu>";
+        return xml;
+    }
+
+    return {
+        preloadAssets: function (executionContext) {
+
+            var primaryControl = (executionContext && executionContext.getFormContext) ? executionContext.getFormContext() : null;
+            _fetchData(primaryControl);
+        },
+
+        populateAssets: function (primaryControl, commandProperties) {
+
+            console.log("Primary:", primaryControl);
+            console.log("CommandProps:", commandProperties);
+
+            if (!commandProperties) {
+                alert("CommandProperties missing!");
+                return false;
+            }
+
+            commandProperties["PopulationXML"] =
+                "<Menu Id='Test.Menu'>" +
+                "<MenuSection Id='Test.Section' Sequence='10'>" +
+                "<Controls Id='Test.Controls'>" +
+                "<Button Id='btn1' LabelText='Test Button' Sequence='10' Command='Mscrm.SavePrimary' />" +
+                "</Controls></MenuSection></Menu>";
+
+            return true;
+        }
+    };
+})();
